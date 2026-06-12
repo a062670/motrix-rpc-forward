@@ -14,7 +14,15 @@ app.use(bodyParser.raw({ type: "*/*" }));
 app.post("/jsonrpc", async (req, res) => {
   try {
     const body = json5.parse(req.body.toString("utf8"));
-    body.params[2].dir = dir;
+    // 只對 addUri 注入下載目錄;其他方法(如 getGlobalStat)原樣轉發
+    if (
+      body.method === "aria2.addUri" &&
+      Array.isArray(body.params) &&
+      body.params[2] &&
+      typeof body.params[2] === "object"
+    ) {
+      body.params[2].dir = dir;
+    }
 
     // 直接轉發到本機的 Motrix RPC
     const response = await axios.post(
